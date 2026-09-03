@@ -369,46 +369,43 @@ class ControlPortClient:
 
 
     def _sendMessage(self,request):
-        self._lock.acquire()
+        with self._lock:
+            if not self._connected:
+                raise ControlPortException('connection terminated by server',True)
 
-        if not self._connected:
-            self._lock.release()
-            raise ControlPortException('connection terminated by server',True)
+            self._sequence += 1
 
-        sequence = ++self._sequence
+            sequence = self._sequence
 
-        request.sequence = sequence
+            request.sequence = sequence
 
-        msg = request.SerializeToString()
+            msg = request.SerializeToString()
 
-        self._sock.send(struct.pack("!L%ds" % len(msg),len(msg),msg))
+            try:
+                self._sock.send(struct.pack("!L%ds" % len(msg),len(msg),msg))
+            except OSError as exc:
+                raise ControlPortException('connection terminated by server',True) from exc
 
-        event = threading.Event()
+            event = threading.Event()
 
-        self._eventMap[sequence] = (event)
-
-        self._lock.release()
+            self._eventMap[sequence] = (event)
 
         event.wait()
 
-        self._lock.acquire()
+        with self._lock:
+            if not self._connected:
+                raise ControlPortException('connection terminated by server',True)
 
-        if self._connected:
             response =  self._responseMap[sequence]
 
             del self._responseMap[sequence]
 
             del self._eventMap[sequence]
 
-            self._lock.release()
+        if response.type == remotecontrolportapi_pb2.Response.TYPE_RESPONSE_ERROR:
+            raise ControlPortException(response.error.description);
 
-            if response.type == remotecontrolportapi_pb2.Response.TYPE_RESPONSE_ERROR:
-                raise ControlPortException(response.error.description);
-
-            return response
-        else:
-            self._lock.release()
-            raise ControlPortException('connection terminated by server',True)
+        return response
 
 
     def _run(self):
@@ -416,66 +413,67 @@ class ControlPortClient:
         messageLengthBytes = 0
         running = True
 
-        selector = selectors.DefaultSelector()
-        selector.register(self._sock, selectors.EVENT_READ)
-        selector.register(self._read, selectors.EVENT_READ)
+        selector = None
 
-        while running:
-            for key,_ in selector.select():
-                fd = key.fileobj
-                if fd is self._sock:
-                    if not messageLengthBytes:
-                        data = self._sock.recv(4-len(buffer))
+        try:
+            selector = selectors.DefaultSelector()
+            selector.register(self._sock, selectors.EVENT_READ)
+            selector.register(self._read, selectors.EVENT_READ)
 
-                        if not len(data):
-                            running = False
-                            break
+            while running:
+                for key,_ in selector.select():
+                    fd = key.fileobj
+                    if fd is self._sock:
+                        if not messageLengthBytes:
+                            data = self._sock.recv(4-len(buffer))
 
-                        buffer+=data
+                            if not len(data):
+                                running = False
+                                break
 
-                        if(len(buffer) == 4):
-                            (messageLengthBytes,) = struct.unpack('!I',buffer);
-                            buffer = bytes() if sys.version_info >= (3,0) else ""
+                            buffer+=data
 
-                    else:
-                        data = self._sock.recv(messageLengthBytes-len(buffer))
+                            if(len(buffer) == 4):
+                                (messageLengthBytes,) = struct.unpack('!I',buffer);
+                                buffer = bytes() if sys.version_info >= (3,0) else ""
 
-                        if not len(data):
-                            running = False
-                            break
+                        else:
+                            data = self._sock.recv(messageLengthBytes-len(buffer))
 
-                        buffer+=data
+                            if not len(data):
+                                running = False
+                                break
 
-                        if(len(buffer) == messageLengthBytes):
-                            response = remotecontrolportapi_pb2.Response()
+                            buffer+=data
 
-                            response.ParseFromString(buffer)
+                            if(len(buffer) == messageLengthBytes):
+                                response = remotecontrolportapi_pb2.Response()
 
-                            self._lock.acquire()
+                                response.ParseFromString(buffer)
 
-                            if response.reference in self._eventMap:
-                                self._responseMap[response.reference] = response
-                                self._eventMap[response.reference].set()
+                                with self._lock:
+                                    if response.reference in self._eventMap:
+                                        self._responseMap[response.reference] = response
+                                        self._eventMap[response.reference].set()
 
-                            self._lock.release()
+                                messageLengthBytes = 0
+                                buffer = bytes() if sys.version_info >= (3,0) else ""
 
-                            messageLengthBytes = 0
-                            buffer = bytes() if sys.version_info >= (3,0) else ""
+                    elif fd is self._read:
+                        running = False
+                        break
+        finally:
+            # However the loop ends, normally or by an exception, release the
+            # selector and wake every caller parked in _sendMessage. A waiter
+            # left blocked there has no timeout and would hang for ever.
+            if selector is not None:
+                selector.close()
 
-                elif fd is self._read:
-                    running = False
-                    break
+            with self._lock:
+                self._connected = False
 
-        selector.close()
+                for event in list(self._eventMap.values()):
+                    event.set()
 
-        self._lock.acquire()
-
-        self._connected = False
-
-        for event in list(self._eventMap.values()):
-            event.set()
-
-        self._lock.release()
-
-        if self._disconnect:
-            self._disconnect()
+            if self._disconnect:
+                self._disconnect()
