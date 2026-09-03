@@ -35,7 +35,7 @@ from . import remotecontrolportapi_pb2
 from . import ControlPortException
 import socket
 import sys
-import select
+import selectors
 import struct
 import threading
 import os
@@ -412,10 +412,13 @@ class ControlPortClient:
         messageLengthBytes = 0
         running = True
 
-        while running:
-            readable,_,_ = select.select([self._sock,self._read],[],[])
+        selector = selectors.DefaultSelector()
+        selector.register(self._sock, selectors.EVENT_READ)
+        selector.register(self._read, selectors.EVENT_READ)
 
-            for fd in readable:
+        while running:
+            for key,_ in selector.select():
+                fd = key.fileobj
                 if fd is self._sock:
                     if not messageLengthBytes:
                         data = self._sock.recv(4-len(buffer))
@@ -458,6 +461,8 @@ class ControlPortClient:
                 elif fd is self._read:
                     running = False
                     break
+
+        selector.close()
 
         self._lock.acquire()
 
