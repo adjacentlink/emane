@@ -163,11 +163,15 @@ class ControlPortClient:
         self._thread.start()
 
     def stop(self):
+        if self._write is None:
+            return
+
         os.write(self._write, str.encode("\n") if sys.version_info >= (3,0) else "\n")
         self._thread.join()
         self._sock.close()
         os.close(self._read)
         os.close(self._write)
+        self._read = self._write = None
 
     def getManifest(self):
         request = remotecontrolportapi_pb2.Request()
