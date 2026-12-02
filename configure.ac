@@ -80,7 +80,7 @@ AC_ARG_VAR([pcap_LIBS], [linker flags for libpcap])
 
 PKG_CHECK_MODULES([libxml2], libxml-2.0)
 PKG_CHECK_MODULES([protobuf], protobuf)
-PKG_CHECK_MODULES([libpcre], libpcre)
+PKG_CHECK_MODULES([libpcre2], libpcre2-8)
 PKG_CHECK_MODULES([libuuid], uuid)
 PKG_CHECK_MODULES([libzmq], libzmq)
 PKG_CHECK_MODULES([simactivityservice], simactivityservice)
@@ -148,10 +148,10 @@ CPPFLAGS="$CPPFLAGS -DVERBOSE_LOGGING"
 fi
 
 AC_SUBST(libemane_CFLAGS,
-["${libxml2_CFLAGS} ${protobuf_CFLAGS} ${libzmq_CFLAGS} ${libpcre_CFLAGS} ${libuuid_CFLAGS} ${simactivityservice_CFLAGS}"])
+["${libxml2_CFLAGS} ${protobuf_CFLAGS} ${libzmq_CFLAGS} ${libpcre2_CFLAGS} ${libuuid_CFLAGS} ${simactivityservice_CFLAGS}"])
 
 AC_SUBST(libemane_LIBS,
-["-lemane ${libxml2_LIBS} ${protobuf_LIBS} ${libzmq_LIBS} ${libpcre_LIBS} ${libuuid_LIBS}"])
+["-lemane ${libxml2_LIBS} ${protobuf_LIBS} ${libzmq_LIBS} ${libpcre2_LIBS} ${libuuid_LIBS}"])
 
 LANG=C
 AC_SUBST(LANG)

@@ -12,7 +12,7 @@ libemane_la_LIBADD=      \
  -lrt                    \
  $(libxml2_LIBS)         \
  $(protobuf_LIBS)        \
- $(libpcre_LIBS)         \
+ $(libpcre2_LIBS)         \
  $(libuuid_LIBS)         \
  $(lizmq_LIBS)
 

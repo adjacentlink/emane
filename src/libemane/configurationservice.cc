@@ -34,7 +34,8 @@
 #include "configurationservice.h"
 #include "emane/registrarexception.h"
 
-#include <pcre.h>
+#define PCRE2_CODE_UNIT_WIDTH 8
+#include <pcre2.h>
 
 EMANE::ConfigurationService::ConfigurationService(){}
 
@@ -61,15 +62,15 @@ void EMANE::ConfigurationService::registerNumericAny(BuildId buildId,
   registerAny(buildId,
               sName,
               ConfigurationInfo{sName,
-                  type,
-                  properties,
-                  values,
-                  sUsage,
-                  minValue,
-                  maxValue,
-                  minOccurs,
-                  maxOccurs,
-                  sRegexPattern});
+                                type,
+                                properties,
+                                values,
+                                sUsage,
+                                minValue,
+                                maxValue,
+                                minOccurs,
+                                maxOccurs,
+                                sRegexPattern});
 }
 
 void EMANE::ConfigurationService::registerNonNumericAny(BuildId buildId,
@@ -85,13 +86,13 @@ void EMANE::ConfigurationService::registerNonNumericAny(BuildId buildId,
   registerAny(buildId,
               sName,
               ConfigurationInfo{sName,
-                  type,
-                  properties,
-                  values,
-                  sUsage,
-                  minOccurs,
-                  maxOccurs,
-                  sRegexPattern});
+                                type,
+                                properties,
+                                values,
+                                sUsage,
+                                minOccurs,
+                                maxOccurs,
+                                sRegexPattern});
 }
 
 void EMANE::ConfigurationService::registerAny(BuildId buildId,
@@ -102,34 +103,42 @@ void EMANE::ConfigurationService::registerAny(BuildId buildId,
 
   if(std::find_if_not(sName.begin(),sName.end(),[](int ch){return isalnum(ch) || ch == '.';}) != sName.end())
     {
-      throw makeException<RegistrarException>("Invalid charater in the configuration name: %s",
-                                              sName.c_str());
+      throw RegistrarException("Invalid charater in the configuration name: %s",
+                               sName.c_str());
     }
 
   // check the regex is valid if defined
   if(!configurationInfo.getRegexPattern().empty())
     {
-      pcre * pPCRE{};
-      const char * pError{};
-      int iErrorOffset{};
+      pcre2_code * pCode{};
+      int iErrorCode{};
+      PCRE2_SIZE errorOffset{};
 
-      pPCRE = pcre_compile(configurationInfo.getRegexPattern().c_str(),
-                           0,
-                           &pError,
-                           &iErrorOffset,
-                           0);
+      PCRE2_SPTR8 pPattern =
+        reinterpret_cast<PCRE2_SPTR8>(configurationInfo.getRegexPattern().c_str());
 
-      if(!pPCRE)
+      pCode = pcre2_compile(pPattern,
+                            PCRE2_ZERO_TERMINATED,
+                            0,
+                            &iErrorCode,
+                            &errorOffset,
+                            nullptr);
+
+      if(!pCode)
         {
-          throw makeException<RegistrarException>("Bad regex pattern defined for %s: %s (offset:%i) %s",
-                                                  sName.c_str(),
-                                                  configurationInfo.getRegexPattern().c_str(),
-                                                  iErrorOffset,
-                                                  pError);
+          PCRE2_UCHAR buf[256];
+
+          pcre2_get_error_message(iErrorCode,buf,sizeof(buf));
+
+          throw RegistrarException("Bad regex pattern defined for %s: %s (offset:%d) %s",
+                                   sName.c_str(),
+                                   configurationInfo.getRegexPattern().c_str(),
+                                   errorOffset,
+                                   buf);
         }
       else
         {
-          pcre_free(pPCRE);
+          pcre2_code_free(pCode);
         }
 
     }
@@ -140,8 +149,8 @@ void EMANE::ConfigurationService::registerAny(BuildId buildId,
     {
       if(!iter->second.insert(std::make_pair(sName,configurationInfo)).second)
         {
-          throw makeException<RegistrarException>("Duplicate configuration name registration detected: %s",
-                                                  sName.c_str());
+          throw RegistrarException("Duplicate configuration name registration detected: %s",
+                                   sName.c_str());
         }
     }
   else
@@ -179,8 +188,8 @@ EMANE::ConfigurationService::getConfigurationManifest(BuildId buildId) const
 }
 
 std::vector<std::pair<std::string,std::vector<EMANE::Any>>>
-  EMANE::ConfigurationService::queryConfiguration(BuildId buildId,
-                                                  const std::vector<std::string> & names) const
+EMANE::ConfigurationService::queryConfiguration(BuildId buildId,
+                                                const std::vector<std::string> & names) const
 {
   std::lock_guard<std::mutex> m(mutex_);
 
@@ -197,11 +206,11 @@ std::vector<std::pair<std::string,std::vector<EMANE::Any>>>
           for_each(store.begin(),
                    store.end(),
                    bind([&values](const ConfigurationInfo & info)
-                        {
-                          values.push_back(std::make_pair(info.getName(),info.getValues()));
-                        },
-                        bind(&ConfigurationStore::value_type::second,
-                             std::placeholders::_1)));
+                   {
+                     values.push_back(std::make_pair(info.getName(),info.getValues()));
+                   },
+                     bind(&ConfigurationStore::value_type::second,
+                          std::placeholders::_1)));
         }
       else
         {
@@ -217,8 +226,8 @@ std::vector<std::pair<std::string,std::vector<EMANE::Any>>>
                        }
                      else
                        {
-                         throw makeException<RegistrarException>("Unknown configuration parameter: %s",
-                                                                 s.c_str());
+                         throw RegistrarException("Unknown configuration parameter: %s",
+                                                  s.c_str());
                        }
                    });
         }
@@ -251,20 +260,24 @@ EMANE::ConfigurationService::buildUpdates(BuildId buildId,
               if(paramIter.second.size() >= infoIter->second.getMinOccurs() &&
                  paramIter.second.size() <= infoIter->second.getMaxOccurs())
                 {
-                  pcre * pPCRE{};
-                  const char * pError{};
-                  int iErrorOffset{};
+                  pcre2_code * pCode{};
+                  int iErrorCode{};
+                  PCRE2_SIZE errorOffset{};
 
                   // if regex defined, verify a match
                   const std::string & sRegexPattern = infoIter->second.getRegexPattern();
 
                   if(!sRegexPattern.empty())
                     {
-                      pPCRE = pcre_compile(sRegexPattern.c_str(),
-                                           0,
-                                           &pError,
-                                           &iErrorOffset,
-                                           0);
+                      PCRE2_SPTR8 pPattern =
+                        reinterpret_cast<PCRE2_SPTR8>(sRegexPattern.c_str());
+
+                      pCode = pcre2_compile(pPattern,
+                                            PCRE2_ZERO_TERMINATED,
+                                            0,
+                                            &iErrorCode,
+                                            &errorOffset,
+                                            nullptr);
                     }
 
                   std::vector<Any> anys;
@@ -284,29 +297,34 @@ EMANE::ConfigurationService::buildUpdates(BuildId buildId,
                               if(any < infoIter->second.getMinValue() ||
                                  any > infoIter->second.getMaxValue())
                                 {
-                                  throw makeException<ConfigurationException>("Out of range %s set to %s [%s,%s]",
-                                                                              paramIter.first.c_str(),
-                                                                              any.toString().c_str(),
-                                                                              infoIter->second.getMinValue().toString().c_str(),
-                                                                              infoIter->second.getMaxValue().toString().c_str());
+                                  throw ConfigurationException("Out of range %s set to %s [%s,%s]",
+                                                               paramIter.first.c_str(),
+                                                               any.toString().c_str(),
+                                                               infoIter->second.getMinValue().toString().c_str(),
+                                                               infoIter->second.getMaxValue().toString().c_str());
                                 }
                             }
 
-                          if(pPCRE)
+                          if(pCode)
                             {
-                              if(pcre_exec(pPCRE,
-                                           nullptr,
-                                           value.c_str(),
-                                           value.size(),
-                                           0,
-                                           0,
-                                           0,
-                                           0) < 0)
+                              pcre2_match_data * pMatchData{pcre2_match_data_create(0,nullptr)};
+
+                              int iReturn = pcre2_match(pCode,
+                                                        reinterpret_cast<PCRE2_SPTR>(value.c_str()),
+                                                        value.size(),
+                                                        0,
+                                                        0,
+                                                        pMatchData,
+                                                        nullptr);
+
+                              pcre2_match_data_free(pMatchData);
+
+                              if(iReturn < 0)
                                 {
-                                  throw makeException<ConfigurationException>("Regular expression mismatch %s set to %s (%s)",
-                                                                              paramIter.first.c_str(),
-                                                                              value.c_str(),
-                                                                              sRegexPattern.c_str());
+                                  throw ConfigurationException("Regular expression mismatch %s set to %s (%s)",
+                                                               paramIter.first.c_str(),
+                                                               value.c_str(),
+                                                               sRegexPattern.c_str());
                                 }
                             }
 
@@ -314,34 +332,34 @@ EMANE::ConfigurationService::buildUpdates(BuildId buildId,
                         }
                       catch(AnyException & exp)
                         {
-                          throw makeException<ConfigurationException>("%s Parameter %s set to %s",
-                                                                      exp.what(),
-                                                                      paramIter.first.c_str(),
-                                                                      value.c_str());
+                          throw ConfigurationException("%s Parameter %s set to %s",
+                                                       exp.what(),
+                                                       paramIter.first.c_str(),
+                                                       value.c_str());
                         }
                     }
 
                   updates.push_back(std::make_pair(paramIter.first,anys));
 
-                  if(pPCRE)
+                  if(pCode)
                     {
-                      pcre_free(pPCRE);
+                      pcre2_code_free(pCode);
                     }
                 }
               else
                 {
-                  throw makeException<ConfigurationException>("Value occurrence out of range %s has %zu values [%zu,%zu]",
-                                                              paramIter.first.c_str(),
-                                                              paramIter.second.size(),
-                                                              infoIter->second.getMinOccurs(),
-                                                              infoIter->second.getMaxOccurs());
+                  throw ConfigurationException("Value occurrence out of range %s has %zu values [%zu,%zu]",
+                                               paramIter.first.c_str(),
+                                               paramIter.second.size(),
+                                               infoIter->second.getMinOccurs(),
+                                               infoIter->second.getMaxOccurs());
 
                 }
             }
           else
             {
-              throw makeException<ConfigurationException>("Parameter not registered %s",
-                                                          paramIter.first.c_str());
+              throw ConfigurationException("Parameter not registered %s",
+                                           paramIter.first.c_str());
             }
         }
 
@@ -362,8 +380,8 @@ EMANE::ConfigurationService::buildUpdates(BuildId buildId,
                 {
                   if(item.isRequired())
                     {
-                      throw makeException<ConfigurationException>("Required item not present: %s",
-                                                                  sParamName.c_str());
+                      throw ConfigurationException("Required item not present: %s",
+                                                   sParamName.c_str());
                     }
                   else
                     {
@@ -386,7 +404,7 @@ EMANE::ConfigurationService::buildUpdates(BuildId buildId,
 
               if(!ret.second)
                 {
-                  throw makeException<ConfigurationException>("Validator failure: %s",ret.first.c_str());
+                  throw ConfigurationException("Validator failure: %s",ret.first.c_str());
                 }
             }
         }
@@ -395,11 +413,11 @@ EMANE::ConfigurationService::buildUpdates(BuildId buildId,
       // update cache of current configuration values - we know the parameter
       // is present, we would have thrown an
       std::for_each(updates.begin(),
-               updates.end(),
-               [&store](const ConfigurationUpdate::value_type & v)
-               {
-                 store.find(v.first)->second.setValues(v.second);
-               });
+                    updates.end(),
+                    [&store](const ConfigurationUpdate::value_type & v)
+                    {
+                      store.find(v.first)->second.setValues(v.second);
+                    });
 
     }
   else
@@ -413,8 +431,8 @@ EMANE::ConfigurationService::buildUpdates(BuildId buildId,
               sUnexpected.append(parameter.first + " ");
             }
 
-          throw makeException<ConfigurationException>("Parameter(s) not registered: %s",
-                                                      sUnexpected.c_str());
+          throw ConfigurationException("Parameter(s) not registered: %s",
+                                       sUnexpected.c_str());
         }
     }
   return updates;
@@ -440,28 +458,32 @@ void EMANE::ConfigurationService::update(BuildId buildId,
               // verify parameter is allowed to be updated
               if(!infoIter->second.isModifiable())
                 {
-                  throw makeException<ConfigurationException>("Parameter not running state modifiable %s",
-                                                              update.first.c_str());
+                  throw ConfigurationException("Parameter not running state modifiable %s",
+                                               update.first.c_str());
                 }
 
 
               if(update.second.size() >= infoIter->second.getMinOccurs() &&
                  update.second.size() <= infoIter->second.getMaxOccurs())
                 {
-                  pcre * pPCRE{};
-                  const char * pError{};
-                  int iErrorOffset{};
+                  pcre2_code * pCode{};
+                  int iErrorCode{};
+                  PCRE2_SIZE errorOffset{};
 
                   // if regex defined, verify a match
                   const std::string & sRegexPattern = infoIter->second.getRegexPattern();
 
                   if(!sRegexPattern.empty())
                     {
-                      pPCRE = pcre_compile(sRegexPattern.c_str(),
-                                           0,
-                                           &pError,
-                                           &iErrorOffset,
-                                           0);
+                      PCRE2_SPTR8 pPattern =
+                        reinterpret_cast<PCRE2_SPTR8>(sRegexPattern.c_str());
+
+                      pCode = pcre2_compile(pPattern,
+                                            PCRE2_ZERO_TERMINATED,
+                                            0,
+                                            &iErrorCode,
+                                            &errorOffset,
+                                            nullptr);
                     }
 
                   std::vector<Any> anys;
@@ -472,8 +494,8 @@ void EMANE::ConfigurationService::update(BuildId buildId,
 
                       if(anyType!= value.getType())
                         {
-                          throw makeException<ConfigurationException>("Parameter value type incorrect %s",
-                                                                      update.first.c_str());
+                          throw ConfigurationException("Parameter value type incorrect %s",
+                                                       update.first.c_str());
                         }
 
                       // if numeric any verify range
@@ -483,55 +505,60 @@ void EMANE::ConfigurationService::update(BuildId buildId,
                           if(value < infoIter->second.getMinValue() ||
                              value > infoIter->second.getMaxValue())
                             {
-                              throw makeException<ConfigurationException>("Out of range %s set to %s [%s,%s]",
-                                                                          update.first.c_str(),
-                                                                          value.toString().c_str(),
-                                                                          infoIter->second.getMinValue().toString().c_str(),
-                                                                          infoIter->second.getMaxValue().toString().c_str());
+                              throw ConfigurationException("Out of range %s set to %s [%s,%s]",
+                                                           update.first.c_str(),
+                                                           value.toString().c_str(),
+                                                           infoIter->second.getMinValue().toString().c_str(),
+                                                           infoIter->second.getMaxValue().toString().c_str());
                             }
                         }
 
-                      if(pPCRE)
+                      if(pCode)
                         {
                           std::string sValue{value.toString()};
 
-                          if(pcre_exec(pPCRE,
-                                       nullptr,
-                                       sValue.c_str(),
-                                       sValue.size(),
-                                       0,
-                                       0,
-                                       0,
-                                       0) < 0)
+                          pcre2_match_data * pMatchData{pcre2_match_data_create(0,nullptr)};
+
+                          int iReturn = pcre2_match(pCode,
+                                                    reinterpret_cast<PCRE2_SPTR>(sValue.c_str()),
+                                                    sValue.size(),
+                                                    0,
+                                                    0,
+                                                    pMatchData,
+                                                    nullptr);
+
+                          pcre2_match_data_free(pMatchData);
+
+                          if (iReturn < 0)
                             {
-                              throw makeException<ConfigurationException>("Regular expression mismatch %s set to %s (%s)",
-                                                                          update.first.c_str(),
-                                                                          sValue.c_str(),
-                                                                          sRegexPattern.c_str());
+                              throw ConfigurationException("Regular expression mismatch %s set to %s (%s)",
+                                                           update.first.c_str(),
+                                                           sValue.c_str(),
+                                                           sRegexPattern.c_str());
                             }
                         }
 
                     }
 
-                  if(pPCRE)
+                  if(pCode)
                     {
-                      pcre_free(pPCRE);
+                      pcre2_code_free(pCode);
                     }
                 }
               else
                 {
-                  throw makeException<ConfigurationException>("Value occurrence out of range %s has %zu values [%zu,%zu]",
-                                                              update.first.c_str(),
-                                                              update.second.size(),
-                                                              infoIter->second.getMinOccurs(),
-                                                              infoIter->second.getMaxOccurs());
+                  throw ConfigurationException("Value occurrence out of range %s has %zu values [%zu,%zu]",
+                                               update.first.c_str(),
+                                               update.second.size(),
+                                               infoIter->second.getMinOccurs(),
+                                               infoIter->second.getMaxOccurs());
 
                 }
             }
           else
             {
-              throw makeException<ConfigurationException>("Parameter not registered %s",
-                                                          update.first.c_str());
+              throw ConfigurationException("Parameter not registered %s",
+                                           update.first.c_str());
             }
         }
 
@@ -570,7 +597,7 @@ void EMANE::ConfigurationService::update(BuildId buildId,
 
               if(!ret.second)
                 {
-                  throw makeException<ConfigurationException>("Validator failure: %s",ret.first.c_str());
+                  throw ConfigurationException("Validator failure: %s",ret.first.c_str());
                 }
             }
         }
@@ -592,7 +619,7 @@ void EMANE::ConfigurationService::update(BuildId buildId,
         }
       else
         {
-          throw makeException<ConfigurationException>("No component registered with build id %hu",buildId);
+          throw ConfigurationException("No component registered with build id %hu",buildId);
         }
 
     }
