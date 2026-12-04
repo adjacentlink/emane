@@ -26,7 +26,7 @@ Description:  EMANE DTDs required for EMANE XML.
 Package: emane-libs
 Section: libs
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, libxml2-16, libpcre2-8-0, libuuid1, libzmq5
+Depends: ${shlibs:Depends}, ${misc:Depends}, ${dist:Depends}
 Description:  EMANE libraries required for components
 
 Package: emane-transportdaemon
