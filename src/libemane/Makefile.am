@@ -14,7 +14,7 @@ libemane_la_LIBADD=      \
  $(protobuf_LIBS)        \
  $(libpcre2_LIBS)         \
  $(libuuid_LIBS)         \
- $(lizmq_LIBS)
+ $(libzmq_LIBS)
 
 libemane_la_LDFLAGS=     \
  $(AM_LDFLAGS)           \

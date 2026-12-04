@@ -7,6 +7,8 @@ libemane_transport_traffic_la_CPPFLAGS= \
 
 libemane_transport_traffic_la_LIBADD= \
  $(libuuid_LIBS) \
+ $(protobuf_LIBS) \
+ $(libzmq_LIBS) \
  @top_srcdir@/src/libemane/.libs/libemane.la
 
 libemane_transport_traffic_la_LDFLAGS= \
