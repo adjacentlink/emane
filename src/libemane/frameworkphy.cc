@@ -81,7 +81,16 @@
 #include "tworaypropagationmodelalgorithm.h"
 #include "precomputedpropagationmodelalgorithm.h"
 
+#include <dlfcn.h>
+#include <dirent.h>
+#include <cstdlib>
+#include <algorithm>
+#include <cctype>
 #include <iterator>
+#include <map>
+#include <set>
+#include <sstream>
+#include <vector>
 
 namespace
 {
@@ -116,6 +125,128 @@ namespace
                                                      "Missing Control"};
 
   const std::string FADINGMANAGER_PREFIX{"fading."};
+
+  const std::string PROPAGATIONMODEL_PREFIX{"propagationmodel."};
+
+  // The propagation model plugins found: libpropagationmodel<name>.so in
+  // the directories of LD_LIBRARY_PATH, then in the directory libemane is
+  // installed in, by model name. The first library found for a name is the
+  // one used for its configuration, its statistics and its model.
+  std::map<std::string, std::string> findPropagationModelPlugins()
+  {
+    std::vector<std::string> directories;
+
+    if(const char * pzPath = getenv("LD_LIBRARY_PATH"))
+      {
+        std::string sPath{pzPath};
+
+        std::replace(sPath.begin(), sPath.end(), ';', ':');
+
+        std::stringstream ss{sPath};
+        std::string sDirectory;
+
+        while(std::getline(ss, sDirectory, ':'))
+          {
+            if(!sDirectory.empty())
+              {
+                directories.push_back(sDirectory);
+              }
+          }
+      }
+
+    Dl_info info{};
+
+    if(dladdr(reinterpret_cast<void *>(&findPropagationModelPlugins), &info) &&
+       info.dli_fname)
+      {
+        const std::string sLibrary{info.dli_fname};
+
+        auto pos = sLibrary.rfind('/');
+
+        if(pos != std::string::npos)
+          {
+            directories.push_back(sLibrary.substr(0, pos));
+          }
+      }
+
+    const std::string sPrefix{"libpropagationmodel"};
+    const std::string sSuffix{".so"};
+
+    std::map<std::string, std::string> plugins;
+
+    for(const auto & sDirectory : directories)
+      {
+        DIR * pDir{opendir(sDirectory.c_str())};
+
+        if(!pDir)
+          {
+            continue;
+          }
+
+        while(dirent * pEntry = readdir(pDir))
+          {
+            const std::string sFile{pEntry->d_name};
+
+            if(sFile.size() <= sPrefix.size() + sSuffix.size() ||
+               sFile.compare(0, sPrefix.size(), sPrefix) ||
+               sFile.compare(sFile.size() - sSuffix.size(), sSuffix.size(), sSuffix))
+              {
+                continue;
+              }
+
+            const std::string sName{sFile.substr(sPrefix.size(),
+                                                 sFile.size() - sPrefix.size() - sSuffix.size())};
+
+            if(std::all_of(sName.begin(),
+                           sName.end(),
+                           [](unsigned char c){return std::isalnum(c) || c == '_';}))
+              {
+                plugins.emplace(sName, sDirectory + "/" + sFile);
+              }
+          }
+
+        closedir(pDir);
+      }
+
+    return plugins;
+  }
+
+  // Calls the function named pzSymbol in the plugin, when it exports one,
+  // with the NEM id and the registrar. Every NEM registers the items and
+  // statistics of every plugin found, so a plugin that fails to register is
+  // recorded, and only a NEM that selects it fails: returns why the plugin
+  // cannot be used, or nothing. The library stays loaded, since the
+  // statistics a plugin registers point into it.
+  template<typename Registrar>
+  std::string registerWithPropagationModelPlugin(const std::string & sPath,
+                                                 const char * pzSymbol,
+                                                 EMANE::NEMId id,
+                                                 Registrar & registrar)
+  {
+    void * pHandle{dlopen(sPath.c_str(), RTLD_NOW)};
+
+    if(!pHandle)
+      {
+        return dlerror();
+      }
+
+    auto registerFunc =
+      reinterpret_cast<void (*)(EMANE::NEMId, Registrar &)>(dlsym(pHandle, pzSymbol));
+
+    if(registerFunc)
+      {
+        try
+          {
+            registerFunc(id, registrar);
+          }
+        catch(const std::exception & exp)
+          {
+            return std::string{pzSymbol} + ": " + exp.what();
+          }
+      }
+
+    return {};
+  }
 }
 
 EMANE::FrameworkPHY::FrameworkPHY(NEMId id,
@@ -265,10 +396,30 @@ void EMANE::FrameworkPHY::initialize(Registrar & registrar)
                                                   EMANE::ConfigurationProperties::DEFAULT,
                                                   {"precomputed"},
                                                   "Defines the pathloss mode of operation:"
-                                                  " precomputed, 2ray or freespace.",
+                                                  " precomputed, 2ray or freespace are built-in."
+                                                  " Any other value loads"
+                                                  " libpropagationmodel<name>.so as a plugin.",
                                                   1,
                                                   1,
-                                                  "^(precomputed|2ray|freespace)$");
+                                                  "^[A-Za-z0-9_]+$");
+
+  // each propagation model plugin found may register its own parameters,
+  // named propagationmodel.<name>.; a plugin that fails to is recorded,
+  // and only a NEM that selects it fails
+  propagationModelPlugins_ = findPropagationModelPlugins();
+
+  for(const auto & plugin : propagationModelPlugins_)
+    {
+      auto sFault =
+        registerWithPropagationModelPlugin(plugin.second,
+                                           "registerPropagationModelConfiguration",
+                                           id_,
+                                           configRegistrar);
+      if(!sFault.empty())
+        {
+          propagationModelPluginFaults_.emplace(plugin.first, sFault);
+        }
+    }
 
   configRegistrar.registerNumeric<double>("systemnoisefigure",
                                           EMANE::ConfigurationProperties::DEFAULT,
@@ -416,6 +567,25 @@ void EMANE::FrameworkPHY::initialize(Registrar & registrar)
     statisticRegistrar.registerNumeric<std::uint64_t>("numGainCacheMiss",
                                                       StatisticProperties::CLEARABLE);
 
+  // and its own statistics
+  for(const auto & plugin : propagationModelPlugins_)
+    {
+      if(propagationModelPluginFaults_.count(plugin.first))
+        {
+          continue;
+        }
+
+      auto sFault =
+        registerWithPropagationModelPlugin(plugin.second,
+                                           "registerPropagationModelStatistics",
+                                           id_,
+                                           statisticRegistrar);
+      if(!sFault.empty())
+        {
+          propagationModelPluginFaults_.emplace(plugin.first, sFault);
+        }
+    }
+
   fadingManager_.initialize(registrar);
 }
 
@@ -466,7 +636,6 @@ void EMANE::FrameworkPHY::configure(const ConfigurationUpdate & update)
         {
           std::string sPropagationModel{item.second[0].asString()};
 
-          // regex has already validated values
           if(sPropagationModel == "precomputed")
             {
               pPropagationModelAlgorithm_.reset(new PrecomputedPropagationModelAlgorithm{id_});
@@ -475,9 +644,64 @@ void EMANE::FrameworkPHY::configure(const ConfigurationUpdate & update)
             {
               pPropagationModelAlgorithm_.reset(new TwoRayPropagationModelAlgorithm{id_});
             }
-          else
+          else if(sPropagationModel == "freespace")
             {
               pPropagationModelAlgorithm_.reset(new FreeSpacePropagationModelAlgorithm{id_});
+            }
+          else
+            {
+              // load the propagation model plugin found for the name at
+              // initialization: libpropagationmodel<name>.so
+              auto plugin = propagationModelPlugins_.find(sPropagationModel);
+
+              if(plugin == propagationModelPlugins_.end())
+                {
+                  throw makeException<ConfigureException>(
+                    "Propagation model plugin libpropagationmodel%s.so not found"
+                    " in LD_LIBRARY_PATH or the directory of libemane",
+                    sPropagationModel.c_str());
+                }
+
+              auto fault = propagationModelPluginFaults_.find(sPropagationModel);
+
+              if(fault != propagationModelPluginFaults_.end())
+                {
+                  throw makeException<ConfigureException>(
+                    "Propagation model plugin %s cannot be used: %s",
+                    plugin->second.c_str(),
+                    fault->second.c_str());
+                }
+
+              void * pHandle = dlopen(plugin->second.c_str(), RTLD_NOW);
+
+              if(!pHandle)
+                {
+                  throw makeException<ConfigureException>(
+                    "Failed to load propagation model plugin %s: %s",
+                    plugin->second.c_str(),
+                    dlerror());
+                }
+
+              auto createFunc =
+                reinterpret_cast<decltype(&createPropagationModel)>(dlsym(pHandle,
+                                                                          "createPropagationModel"));
+
+              if(!createFunc)
+                {
+                  dlclose(pHandle);
+                  throw makeException<ConfigureException>(
+                    "Propagation model plugin %s missing createPropagationModel symbol",
+                    plugin->second.c_str());
+                }
+
+              pPropagationModelAlgorithm_.reset(createFunc(id_, update));
+
+              if(!pPropagationModelAlgorithm_)
+                {
+                  throw makeException<ConfigureException>(
+                    "Propagation model plugin %s created no model",
+                    plugin->second.c_str());
+                }
             }
 
           LOGGER_STANDARD_LOGGING(pPlatformService_->logService(),
@@ -804,6 +1028,11 @@ void EMANE::FrameworkPHY::configure(const ConfigurationUpdate & update)
           if(!item.first.compare(0,FADINGMANAGER_PREFIX.size(),FADINGMANAGER_PREFIX))
             {
               fadingManagerConfiguration.push_back(item);
+            }
+          else if(!item.first.compare(0,PROPAGATIONMODEL_PREFIX.size(),PROPAGATIONMODEL_PREFIX))
+            {
+              // the propagation model plugin reads its parameters from the
+              // update given to its createPropagationModel
             }
           else
             {

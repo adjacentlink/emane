@@ -178,6 +178,14 @@ Group: Libraries
 %description model-phyapitestshim
 EMANE PHY API Test shim
 
+%package model-logdistance
+Requires: %{name}%{?_isa} = %{version}-%{release}
+Summary: EMANE log-distance propagation model plugin
+Group: Libraries
+
+%description model-logdistance
+EMANE log-distance propagation model plugin
+
 %package model-timinganalysisshim
 Requires: %{name}%{?_isa} = %{version}-%{release}
 Summary: EMANE Timing Test shim
@@ -495,6 +503,10 @@ rm -rf $RPM_BUILD_ROOT
 %dir %{_licensedir}/%{name}
 %license %{_licensedir}/%{name}/COPYING
 %endif
+
+%files model-logdistance
+%defattr(-, root, root)
+%{_libdir}/libpropagationmodellogdistance.*
 
 %files model-phyapitestshim
 %defattr(-, root, root)

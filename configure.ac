@@ -228,6 +228,8 @@ AC_CONFIG_FILES([Makefile
  src/models/mac/bypass/Makefile
  src/models/phy/Makefile
  src/models/phy/bypass/Makefile
+ src/models/propagation/Makefile
+ src/models/propagation/logdistance/Makefile
  src/models/mac/rfpipe/Makefile
  src/models/mac/ieee80211abg/Makefile
  src/models/mac/tdma/Makefile
@@ -275,6 +277,7 @@ AC_CONFIG_FILES([Makefile
  test/testcases/phyupstreamscenario004/Makefile
  test/testcases/phyupstreamscenario005/Makefile
  test/testcases/phyupstreamscenario006/Makefile
+ test/testcases/phyupstreamscenario007/Makefile
  scripts/Makefile
  scripts/doc/Makefile
  dtd/Makefile

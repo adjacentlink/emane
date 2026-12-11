@@ -15,6 +15,7 @@ SUBDIRS=                \
  phyupstreamscenario003 \
  phyupstreamscenario004 \
  phyupstreamscenario005 \
- phyupstreamscenario006
+ phyupstreamscenario006 \
+ phyupstreamscenario007
 
 endif
