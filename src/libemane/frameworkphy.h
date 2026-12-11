@@ -50,7 +50,9 @@
 #include "fadingmanager.h"
 #include "receiveprocessor.h"
 
+#include <map>
 #include <set>
+#include <string>
 #include <cstdint>
 #include <memory>
 
@@ -116,6 +118,8 @@ namespace EMANE
     std::uint16_t u16TxSequenceNumber_;
     std::pair<double,bool> optionalFixedAntennaGaindBi_;
     std::unique_ptr<PropagationModelAlgorithm> pPropagationModelAlgorithm_;
+    std::map<std::string, std::string> propagationModelPlugins_;
+    std::map<std::string, std::string> propagationModelPluginFaults_;
     Utils::CommonLayerStatistics commonLayerStatistics_;
     EventTablePublisher eventTablePublisher_;
     ReceivePowerTablePublisher receivePowerTablePublisher_;
