@@ -4,6 +4,7 @@ EXTRA_DIST= \
  MANIFEST.in \
  scripts \
  setup.py.in \
+ tests \
  emane
 
 BUILT_SOURCES =                  \
@@ -26,6 +27,9 @@ BUILT_SOURCES =                  \
 
 all-local:
 	$(PYTHON) setup.py build
+
+check-local: $(BUILT_SOURCES)
+	$(PYTHON) -m unittest discover -t $(srcdir) -s $(srcdir)/tests
 
 clean-local: setup.py
 	$(PYTHON) setup.py clean
