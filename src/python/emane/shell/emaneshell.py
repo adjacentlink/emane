@@ -1,4 +1,4 @@
-#!/us/bin/env python
+#!/us/bin/env python3
 #
 # Copyright (c) 2013-2014,2016-2017 - Adjacent Link LLC, Bridgewater,
 # New Jersey
@@ -32,7 +32,6 @@
 # POSSIBILITY OF SUCH DAMAGE.
 #
 
-from __future__ import absolute_import, division, print_function
 import cmd
 import os
 import sys

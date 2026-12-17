@@ -99,6 +99,8 @@ namespace EMANE
 
 #include "logservice.h"
 
+#ifdef VERY_VERBOSE_LOGGING
+
 #define ACTIVITY_SERVICE_NOTIFY_WORK_ENQUEUE()                          \
   LogServiceSingleton::instance()->log(DEBUG_LEVEL,                     \
                                        "ACTIVITY_SERVICE_NOTIFY_WORK_ENQUEUE %s:%d", \
@@ -112,5 +114,15 @@ namespace EMANE
                                        __FILE__,                        \
                                        __LINE__);                       \
   ActivityServiceSingleton::instance()->notifyWorkDequeue()
+
+#else
+
+#define ACTIVITY_SERVICE_NOTIFY_WORK_ENQUEUE()                          \
+  ActivityServiceSingleton::instance()->notifyWorkEnqueue()
+
+#define ACTIVITY_SERVICE_NOTIFY_WORK_DEQUEUE()                          \
+  ActivityServiceSingleton::instance()->notifyWorkDequeue()
+
+#endif
 
 #endif // EMANEACTIVITYSERVICE_HEADER_

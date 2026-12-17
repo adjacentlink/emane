@@ -35,7 +35,7 @@ import sys
 from lxml import etree
 
 
-if sys.version_info.minor < 9:
+if sys.version_info < (3,9):
     from pkg_resources import resource_filename
 
     def read_schema_from_resource(module, resource_path):
@@ -52,7 +52,7 @@ else:
         ref = importlib.resources.files(module) / resource_path
 
         with importlib.resources.as_file(ref) as path:
-            schemaDoc = etree.parse(path)
+            schemaDoc = etree.parse(str(path))
             schema = etree.XMLSchema(etree=schemaDoc,attribute_defaults=True)
 
         return schema
