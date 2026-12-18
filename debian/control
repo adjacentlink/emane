@@ -116,6 +116,12 @@ Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}, emane (= ${binary:Version})
 Description:  EMANE PHY API Test Shim layer
 
+Package: emane-model-logdistance
+Section: libs
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, emane (= ${binary:Version})
+Description:  EMANE log-distance propagation model plugin
+
 Package: emane-model-timinganalysisshim
 Section: libs
 Architecture: any

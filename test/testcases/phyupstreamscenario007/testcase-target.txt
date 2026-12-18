@@ -1,0 +1,257 @@
+[1] configure 
+[1]  bandwidth:
+[1]    1200000
+[1]  compatibilitymode:
+[1]    1
+[1]  dopplershiftenable:
+[1]    1
+[1]  excludesamesubidfromfilterenable:
+[1]    1
+[1]  fading.lognormal.dlthresh:
+[1]    0.250000
+[1]  fading.lognormal.dmu:
+[1]    5.000000
+[1]  fading.lognormal.dsigma:
+[1]    1.000000
+[1]  fading.lognormal.duthresh:
+[1]    0.750000
+[1]  fading.lognormal.lmean:
+[1]    0.005000
+[1]  fading.lognormal.lstddev:
+[1]    0.001000
+[1]  fading.lognormal.maxpathloss:
+[1]    100.000000
+[1]  fading.lognormal.minpathloss:
+[1]    0.000000
+[1]  fading.model:
+[1]    none
+[1]  fading.nakagami.distance0:
+[1]    100.000000
+[1]  fading.nakagami.distance1:
+[1]    250.000000
+[1]  fading.nakagami.m0:
+[1]    0.750000
+[1]  fading.nakagami.m1:
+[1]    1.000000
+[1]  fading.nakagami.m2:
+[1]    200.000000
+[1]  fixedantennagain:
+[1]    5.000000
+[1]  fixedantennagainenable:
+[1]    1
+[1]  frequency:
+[1]    250000000
+[1]  frequencyofinterest:
+[1]    250000000
+[1]    2000000000
+[1]    3000000000
+[1]  horizoncheckenable:
+[1]    1
+[1]  noisebinsize:
+[1]    20
+[1]  noisemaxclampenable:
+[1]    0
+[1]  noisemaxmessagepropagation:
+[1]    200000
+[1]  noisemaxsegmentduration:
+[1]    1000000
+[1]  noisemaxsegmentoffset:
+[1]    300000
+[1]  noisemode:
+[1]    none
+[1]  processingpoolsize:
+[1]    0
+[1]  propagationmodel:
+[1]    logdistance
+[1]  propagationmodel.logdistance.exponent:
+[1]    3.000000
+[1]  propagationmodel.logdistance.referencedistance:
+[1]    1000.000000
+[1]  radiosilenceenable:
+[1]    0
+[1]  rxsensitivitypromiscuousmodeenable:
+[1]    0
+[1]  spectralmaskindex:
+[1]    0
+[1]  stats.observedpowertableenable:
+[1]    1
+[1]  stats.receivepowertableenable:
+[1]    1
+[1]  subid:
+[1]    1
+[1]  systemnoisefigure:
+[1]    4.000000
+[1]  timesyncthreshold:
+[1]    10000
+[1]  txpower:
+[1]    0.000000
+
+[2] pathloss 2 Forward Pathloss: 90 Reverse Pathloss: 90
+[2] pathloss 3 Forward Pathloss: 100 Reverse Pathloss: 100
+[2] pathloss 4 Forward Pathloss: 100 Reverse Pathloss: 100
+
+[3] packet
+[3]  Common PHY Header data:
+[3]   regid: 7
+[3]   seq: 1
+[3]   tx time: 30.000000
+[3]   freq group: 0
+[3]   freq: 2500000000
+[3]   duration: 200
+[3]   offset: 0
+[3]   antenna: 0
+[3]   freq index: 0
+[3]   bandwidth: 1200000
+[3]   mask: 0
+[3]   fixed gain: 1
+[3]   src: 2
+[3]   transmitter power: 0.000000
+
+[3]  Packet dropped
+
+[3] BroadcastPacketDropTable0
+[3] |NEM|Out-of-Band|Rx Sensitivity|Propagation Model|Gain Location|Gain Horizon|Gain Profile|Not FOI|Spectrum Clamp|Fade Location|Fade Algorithm|Fade Select|Antenna Freq|Gain Antenna|Missing Control|
+[3] |2  |0          |0             |1                |0            |0           |0           |0      |0             |0            |0             |0          |0           |0           |0              |
+[3] UnicastPacketDropTable0
+[3] |NEM|Out-of-Band|Rx Sensitivity|Propagation Model|Gain Location|Gain Horizon|Gain Profile|Not FOI|Spectrum Clamp|Fade Location|Fade Algorithm|Fade Select|Antenna Freq|Gain Antenna|Missing Control|
+
+[4] location 1 P:[40.025495,-74.315441,3]
+[4] location 2 P:[40.025495,-74.512888,3]
+
+[5] packet
+[5]  Common PHY Header data:
+[5]   regid: 7
+[5]   seq: 2
+[5]   tx time: 30.000020
+[5]   freq group: 0
+[5]   freq: 3000000000
+[5]   duration: 100
+[5]   offset: 0
+[5]   freq: 250000000
+[5]   duration: 100
+[5]   offset: 200
+[5]   freq: 2000000000
+[5]   duration: 100
+[5]   offset: 400
+[5]   antenna: 0
+[5]   freq index: 0
+[5]   bandwidth: 1200000
+[5]   mask: 0
+[5]   fixed gain: 1
+[5]   src: 2
+[5]   transmitter power: 5.000000
+
+[5]  Packet dropped
+
+[5] BroadcastPacketDropTable0
+[5] |NEM|Out-of-Band|Rx Sensitivity|Propagation Model|Gain Location|Gain Horizon|Gain Profile|Not FOI|Spectrum Clamp|Fade Location|Fade Algorithm|Fade Select|Antenna Freq|Gain Antenna|Missing Control|
+[5] |2  |0          |0             |1                |0            |1           |0           |0      |0             |0            |0             |0          |0           |0           |0              |
+[5] UnicastPacketDropTable0
+[5] |NEM|Out-of-Band|Rx Sensitivity|Propagation Model|Gain Location|Gain Horizon|Gain Profile|Not FOI|Spectrum Clamp|Fade Location|Fade Algorithm|Fade Select|Antenna Freq|Gain Antenna|Missing Control|
+
+[6] location 2 P:[40.025495,-74.372888,3]
+
+[7] packet
+[7]  Common PHY Header data:
+[7]   regid: 7
+[7]   seq: 3
+[7]   tx time: 30.000040
+[7]   freq group: 0
+[7]   freq: 3000000000
+[7]   duration: 100
+[7]   offset: 0
+[7]   freq: 250000000
+[7]   duration: 100
+[7]   offset: 200
+[7]   freq: 2000000000
+[7]   duration: 100
+[7]   offset: 400
+[7]   antenna: 0
+[7]   freq index: 0
+[7]   bandwidth: 1200000
+[7]   mask: 0
+[7]   fixed gain: 1
+[7]   src: 2
+[7]   transmitter power: 5.000000
+
+[7]  Packet forwarded to next layer
+
+[7]  MAC FrequencyControlMessage data:
+[7]   bandwidth: 1200000
+[7]   freq: 250000000
+[7]   duration: 100
+[7]   offset: 200
+[7]   power: -91.122561
+[7]   freq: 2000000000
+[7]   duration: 100
+[7]   offset: 400
+[7]   power: -109.184361
+
+[7]  MAC ReceivePropertiesControlMessage data:
+[7]   sot: 30.000040
+[7]   span: 300
+[7]   prop delay: 16
+[7]   receiver sensitivity: -109.208188
+
+Processing upstream packet...
+[7] ReceivePowerTable
+[7] |NEM         |Rx Antenna  |Tx Antenna  |Frequency   |Rx Power    |Tx Gain     |Rx Gain     |Tx Power    |Pathloss    |Doppler     |Last Packet Time|
+[7] |2           |0           |0           |3000000000  |-112.706186 |0.000000    |5.000000    |5.000000    |122.706186  |0.000000    |30.000040       |
+[7] |2           |0           |0           |2000000000  |-109.184361 |0.000000    |5.000000    |5.000000    |119.184361  |0.000000    |30.000040       |
+[7] |2           |0           |0           |250000000   |-91.122561  |0.000000    |5.000000    |5.000000    |101.122561  |0.000000    |30.000040       |
+
+[8] location 2 P:[40.025495,-74.309441,3]
+
+[9] packet
+[9]  Common PHY Header data:
+[9]   regid: 7
+[9]   seq: 4
+[9]   tx time: 30.000060
+[9]   freq group: 0
+[9]   freq: 3000000000
+[9]   duration: 100
+[9]   offset: 0
+[9]   freq: 250000000
+[9]   duration: 100
+[9]   offset: 200
+[9]   freq: 2000000000
+[9]   duration: 100
+[9]   offset: 400
+[9]   antenna: 0
+[9]   freq index: 0
+[9]   bandwidth: 1200000
+[9]   mask: 0
+[9]   fixed gain: 1
+[9]   src: 2
+[9]   transmitter power: 5.000000
+
+[9]  Packet forwarded to next layer
+
+[9]  MAC FrequencyControlMessage data:
+[9]   bandwidth: 1200000
+[9]   freq: 3000000000
+[9]   duration: 100
+[9]   offset: 0
+[9]   power: -86.178538
+[9]   freq: 250000000
+[9]   duration: 100
+[9]   offset: 200
+[9]   power: -64.594913
+[9]   freq: 2000000000
+[9]   duration: 100
+[9]   offset: 400
+[9]   power: -82.656713
+
+[9]  MAC ReceivePropertiesControlMessage data:
+[9]   sot: 30.000060
+[9]   span: 500
+[9]   prop delay: 2
+[9]   receiver sensitivity: -109.208188
+
+Processing upstream packet...
+[9] ReceivePowerTable
+[9] |NEM         |Rx Antenna  |Tx Antenna  |Frequency   |Rx Power    |Tx Gain     |Rx Gain     |Tx Power    |Pathloss    |Doppler     |Last Packet Time|
+[9] |2           |0           |0           |3000000000  |-86.178538  |0.000000    |5.000000    |5.000000    |96.178538   |0.000000    |30.000060       |
+[9] |2           |0           |0           |2000000000  |-82.656713  |0.000000    |5.000000    |5.000000    |92.656713   |0.000000    |30.000060       |
+[9] |2           |0           |0           |250000000   |-64.594913  |0.000000    |5.000000    |5.000000    |74.594913   |0.000000    |30.000060       |
+

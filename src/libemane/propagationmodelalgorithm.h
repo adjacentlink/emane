@@ -37,12 +37,15 @@
 #include "emane/events/pathloss.h"
 #include "emane/events/pathlossex.h"
 #include "emane/frequencysegment.h"
+#include "emane/configurationupdate.h"
 
 #include <vector>
 #include <utility>
 
 namespace EMANE
 {
+  class LocationInfo;
+
   class PropagationModelAlgorithm
   {
   public:
@@ -60,6 +63,29 @@ namespace EMANE
   protected:
     PropagationModelAlgorithm() = default;
   };
+
+  class ConfigurationRegistrar;
+  class StatisticRegistrar;
+}
+
+// The entry points of a propagation model plugin, libpropagationmodel<name>.so,
+// found in LD_LIBRARY_PATH or in the directory libemane is installed in, and
+// selected with propagationmodel=<name>. createPropagationModel is required and
+// the two registration functions are optional. Every NEM registers the items
+// and statistics of every plugin found, whether it selects the plugin or not,
+// so each name a plugin registers begins propagationmodel.<name>., and none of
+// its items is required. A plugin whose registration fails can be selected by
+// no NEM.
+extern "C"
+{
+  EMANE::PropagationModelAlgorithm * createPropagationModel(EMANE::NEMId id,
+                                                           const EMANE::ConfigurationUpdate & update);
+
+  void registerPropagationModelConfiguration(EMANE::NEMId id,
+                                             EMANE::ConfigurationRegistrar & registrar);
+
+  void registerPropagationModelStatistics(EMANE::NEMId id,
+                                          EMANE::StatisticRegistrar & registrar);
 }
 
 #endif // EMANEPHYPROPAGATIONMODELALGORITHM_HEADER_
