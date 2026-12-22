@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2015 - Adjacent Link LLC, Bridgewater, New Jersey
+ * Copyright (c) 2025 - Adjacent Link LLC, Bridgewater, New Jersey
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -30,62 +30,25 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-#ifndef EMANEEVENTSSLOTINFO_HEADER_
-#define EMANEEVENTSSLOTINFO_HEADER_
+#ifndef EMANECLOCK_HEADER_
+#define EMANECLOCK_HEADER_
 
-#include "emane/types.h"
-#include <vector>
+#include <chrono>
 
 namespace EMANE
 {
-  namespace Events
+  class Clock
   {
-    class SlotInfo
-    {
-    public:
-      enum class Type{TX,RX,IDLE};
+  public:
+    using duration = std::chrono::system_clock::duration;
+    using rep = duration::rep;
+    using period = duration::period;
+    using time_point = std::chrono::time_point< std::chrono::system_clock,duration>;
 
-      SlotInfo(Type type,
-               std::uint32_t u32FrameIndex,
-               std::uint32_t u32SlotIndex,
-               std::uint64_t u64FrequencyHz = 0,
-               std::uint64_t u64DataRatebps_ = 0,
-               std::uint8_t u8ServiceClass_ = 0,
-               double dPowerdBm_ = 0,
-               NEMId destination = 0);
+    static time_point now() noexcept;
 
-
-      Type getType() const;
-
-      std::uint32_t getFrameIndex() const;
-
-      std::uint32_t getSlotIndex() const;
-
-      std::uint64_t getFrequency() const;
-
-      std::uint64_t getDataRate() const;
-
-      std::uint8_t getServiceClass() const;
-
-      double getPower() const;
-
-      NEMId getDestination() const;
-
-    private:
-      Type type_;
-      std::uint32_t u32FrameIndex_;
-      std::uint32_t u32SlotIndex_;
-      std::uint64_t u64FrequencyHz_;
-      std::uint64_t u64DataRatebps_;
-      std::uint8_t u8ServiceClass_;
-      double dPowerdBm_;
-      NEMId destination_;
-    };
-
-    using SlotInfos = std::vector<SlotInfo>;
-  }
+    static std::time_t to_time_t(const time_point& __t) noexcept;
+  };
 }
 
-#include "emane/events/slotinfo.inl"
-
-#endif // EMANEEVENTSSLOTINFO_HEADER_
+#endif // EMANECLOCK_HEADER_

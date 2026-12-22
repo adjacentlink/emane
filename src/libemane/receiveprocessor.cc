@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2013-2014,2016-2017,2019-2021 - Adjacent Link LLC,
+ * Copyright (c) 2013-2014,2016-2017,2019-2021,2026 - Adjacent Link LLC,
  *  Bridgewater, New Jersey
  * All rights reserved.
  *
@@ -44,11 +44,12 @@ EMANE::ReceiveProcessor::ReceiveProcessor(NEMId id,
                                           FadingAlgorithmStore && fadingAlgorithmStore,
                                           bool bPopulateReceivePowerMap,
                                           bool bPopulateObservedPowerMap,
-                                          bool bDopplerShift):
+                                          bool bDopplerShift,
+                                          bool bHorizonCheck):
   id_{id},
   u16SubId_{u16SubId},
   rxAntennaIndex_{rxAntennaIndex},
-  gainManager_{id,rxAntennaIndex,antennaManager},
+  gainManager_{id,rxAntennaIndex,antennaManager,bHorizonCheck},
   pSpectrumMonitor_{pSpectrumMonitor},
   pPropagationModelAlgorithm_{pPropagationModelAlgorithm},
   fadingAlgorithmStore_{std::move(fadingAlgorithmStore)},
@@ -118,14 +119,14 @@ EMANE::ReceiveProcessor::process(const TimePoint & now,
               // calculate the combined gain (Tx + Rx antenna gain) dBi
               // note: gain manager accesses antenna profiles, knows self node profile info
               //       if available, and is updated with all nodes profile info
-              auto gainInfodBi = gainManager_.determineGain(transmitter.getNEMId(),
-                                                            transmitAntenna.getIndex(),
-                                                            locationInfo.first);
+              auto gainInfo = gainManager_.determineGain(transmitter.getNEMId(),
+                                                         transmitAntenna.getIndex(),
+                                                         locationInfo.first);
 
               // if gain is available
-              if(std::get<2>(gainInfodBi) == EMANE::GainManager::GainStatus::SUCCESS)
+              if(gainInfo.status_ == EMANE::GainManager::GainStatus::SUCCESS)
                 {
-                  result.bGainCacheHit_ = std::get<3>(gainInfodBi);
+                  result.bGainCacheHit_ = gainInfo.bCacheHit_;
 
                   // frequency segment iterator to map pathloss per segment to
                   // the associated segment
@@ -141,13 +142,13 @@ EMANE::ReceiveProcessor::process(const TimePoint & now,
                       auto optionalSegmentPowerdBm = freqIter->getPowerdBm();
 
                       double dTxPowerdBm{optionalSegmentPowerdBm.second ?
-                        optionalSegmentPowerdBm.first :
-                        transmitter.getPowerdBm()};
+                                         optionalSegmentPowerdBm.first :
+                                         transmitter.getPowerdBm()};
 
                       double dPowerdBm{dTxPowerdBm +
-                        std::get<0>(gainInfodBi)  +
-                        std::get<1>(gainInfodBi) -
-                        dPathlossdB};
+                                       gainInfo.entry_.dRemoteAntennaGaindBi_  +
+                                       gainInfo.entry_.dLocalAntennaGaindBi_ -
+                                       dPathlossdB};
 
                       if(fadingInfo.second)
                         {
@@ -213,12 +214,13 @@ EMANE::ReceiveProcessor::process(const TimePoint & now,
                           result.receivePowerMap_[std::make_tuple(transmitter.getNEMId(),
                                                                   rxAntennaIndex_,
                                                                   transmitAntenna.getIndex(),
-                                                                  freqIter->getFrequencyHz())] =std::make_tuple(Utils::MILLIWATT_TO_DB(dRxPowerSegmentsMilliWatt),
-                                                                                                                std::get<0>(gainInfodBi),
-                                                                                                                std::get<1>(gainInfodBi),
-                                                                                                                dTxPowerdBm,
-                                                                                                                dPathlossdB,
-                                                                                                                dDopplerShiftHz);
+                                                                  freqIter->getFrequencyHz())] =
+                            std::make_tuple(Utils::MILLIWATT_TO_DB(dRxPowerSegmentsMilliWatt),
+                                            gainInfo.entry_.dRemoteAntennaGaindBi_,
+                                            gainInfo.entry_.dLocalAntennaGaindBi_,
+                                            dTxPowerdBm,
+                                            dPathlossdB,
+                                            dDopplerShiftHz);
                         }
 
                       ++freqIter;
@@ -242,7 +244,7 @@ EMANE::ReceiveProcessor::process(const TimePoint & now,
               else
                 {
                   // drop due to GainManager not enough info
-                  switch(std::get<2>(gainInfodBi))
+                  switch(gainInfo.status_)
                     {
                     case GainManager::GainStatus::ERROR_LOCATIONINFO:
                       result.status_ = ProcessResult::Status::DROP_CODE_GAINMANAGER_LOCATION;

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 - Adjacent Link LLC, Bridgewater, New Jersey
+ * Copyright (c) 2023,2026 - Adjacent Link LLC, Bridgewater, New Jersey
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -34,6 +34,8 @@
 #define EMANE_MODELS_BENTPIPE_NEIGHBORSTATUSPUBLISHER_HEADER_
 
 #include "types.h"
+#include "neighborstatuspublisherkey.h"
+
 #include "emane/statisticregistrar.h"
 #include "emane/utils/weightedmovingaverage.h"
 
@@ -71,9 +73,8 @@ namespace EMANE
           std::uint64_t u64Samples_;
         };
 
-        using NeighborStatusKey = std::pair<NEMId,TransponderIndex>;
-        StatisticTable<NeighborStatusKey> * pNeighborStatusTable_;
-        std::map<NeighborStatusKey,NeighborInfo> known_;
+        StatisticTable<NeighborStatusPublisherKey> * pNeighborStatusTable_;
+        std::map<NeighborStatusPublisherKey,NeighborInfo> known_;
       };
     }
   }

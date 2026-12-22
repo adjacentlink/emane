@@ -8,14 +8,31 @@ RUN dnf config-manager --enable crb
 RUN dnf clean all
 
 
-RUN dnf -y install git gcc-c++ make autoconf automake libtool rpm-build python3-setuptools \
-                   libxml2-devel libpcap-devel pcre-devel libuuid-devel python3-devel \
-                   python3-protobuf protobuf-devel
+# build and install openstatistic dependency
+RUN dnf -y install git gcc-c++ make autoconf automake libtool rpm-build python3-setuptools python3-devel protobuf-devel
 
-WORKDIR /opt
-RUN git clone https://github.com/adjacentlink/emane -b develop
+RUN cd /opt && git clone https://github.com/adjacentlink/openstatistic -b develop
+WORKDIR /opt/openstatistic
+RUN ./autogen.sh && ./configure && make rpm
+RUN cp $(find .rpmbuild/RPMS -name "*\.rpm") /opt/built
+RUN dnf -y install /opt/built/*
 
-WORKDIR emane
+
+# build and install simactivityservice dependency
+RUN dnf -y install libxml2-devel libuuid-devel zeromq-devel
+
+RUN cd /opt && git clone https://github.com/adjacentlink/simactivityservice -b develop
+WORKDIR /opt/simactivityservice
+RUN ./autogen.sh && ./configure && make rpm
+RUN cp $(find .rpmbuild/RPMS -name "*\.rpm") /opt/built
+RUN dnf -y install /opt/built/*
+
+
+# build and install emane
+RUN dnf -y install libpcap-devel pcre2-devel python3-protobuf
+
+RUN cd /opt && git clone https://github.com/adjacentlink/emane -b develop
+WORKDIR /opt/emane
 RUN ./autogen.sh && ./configure && make rpm
 RUN cp $(find .rpmbuild/RPMS -name "*\.rpm") /opt/built
 RUN dnf -y install /opt/built/*

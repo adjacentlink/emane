@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2015 - Adjacent Link LLC, Bridgewater, New Jersey
+ * Copyright (c) 2026 - Adjacent Link LLC, Bridgewater, New Jersey
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -30,55 +30,60 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
+#ifndef EMANEEVENTSTATISTICPUBLISHERKEY_HEADER_
+#define EMANEEVENTSTATISTICPUBLISHERKEY_HEADER_
+
 #include "emane/types.h"
-#include <set>
+#include "emane/utils/hash.h"
 
-inline
-EMANE::Events::SlotStructure::SlotStructure(std::uint64_t u64BandwidthHz,
-                                            std::uint32_t u32FramePerMultiFrame,
-                                            std::uint32_t u32SlotsPerFrame,
-                                            const Microseconds & slotDuration,
-                                            const Microseconds & slotOverhead):
-  u64BandwidthHz_{u64BandwidthHz},
-  u32FramePerMultiFrame_{u32FramePerMultiFrame},
-  u32SlotsPerFrame_{u32SlotsPerFrame},
-  slotDuration_{slotDuration},
-  slotOverhead_{slotOverhead}{}
+#include <tuple>
 
-inline
-EMANE::Events::SlotStructure::SlotStructure():
-  u64BandwidthHz_{},
-  u32FramePerMultiFrame_{},
-  u32SlotsPerFrame_{},
-  slotDuration_{},
-  slotOverhead_{}{}
-
-inline
-std::uint64_t EMANE::Events::SlotStructure::getBandwidth() const
+namespace EMANE
 {
-  return u64BandwidthHz_;
+  struct EventStatisticPublisherKey
+  {
+    using Key =
+      std::tuple<std::string,
+                 NEMId>;
+
+    EventStatisticPublisherKey(const std::string & sUUID,
+                               EventId eventId):
+      key_{std::make_tuple(sUUID,
+                           eventId)}{}
+
+    EventStatisticPublisherKey() = default;
+
+    EventStatisticPublisherKey(EventStatisticPublisherKey const &) = default;
+
+    bool operator==(const EventStatisticPublisherKey & other) const
+    {
+      return key_ == other.key_;
+    }
+
+    bool operator<(const EventStatisticPublisherKey & other) const
+    {
+      return key_ < other.key_;
+    }
+
+    const Key key_;
+  };
 }
 
-inline
-std::uint32_t EMANE::Events::SlotStructure::getFramesPerMultiFrame() const
+namespace std
 {
-  return u32FramePerMultiFrame_;
+  template<>
+  struct hash<EMANE::EventStatisticPublisherKey>
+  {
+    std::size_t operator()(const EMANE::EventStatisticPublisherKey & key) const
+    {
+      std::size_t seed{};
+      EMANE::Utils::hashCombine(seed,
+                                EMANE::Utils::hashCompute(std::get<0>(key.key_)));
+      EMANE::Utils::hashCombine(seed,
+                                EMANE::Utils::hashCompute(std::get<1>(key.key_)));
+      return seed;
+    }
+  };
 }
 
-inline
-std::uint32_t EMANE::Events::SlotStructure::getSlotsPerFrame() const
-{
-  return u32SlotsPerFrame_;;
-}
-
-inline
-const EMANE::Microseconds & EMANE::Events::SlotStructure::getSlotDuration() const
-{
-  return slotDuration_;
-}
-
-inline
-const EMANE::Microseconds & EMANE::Events::SlotStructure::getSlotOverhead() const
-{
-  return slotOverhead_;
-}
+#endif // EMANEEVENTSTATISTICPUBLISHERKEY_HEADER_

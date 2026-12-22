@@ -1,5 +1,5 @@
 AC_COPYRIGHT([
- Copyright (c) 2013-2025 - Adjacent Link LLC, Bridgewater, New Jersey
+ Copyright (c) 2013-2026 - Adjacent Link LLC, Bridgewater, New Jersey
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -32,7 +32,7 @@ AC_COPYRIGHT([
  See toplevel COPYING for more information.
 ])
 
-AC_INIT([emane],[1.5.3],[emane at adjacent link dot com])
+AC_INIT([emane],[1.7.1],[emane at adjacent link dot com])
 
 AC_CONFIG_SRCDIR([src])
 
@@ -80,13 +80,22 @@ AC_ARG_VAR([pcap_LIBS], [linker flags for libpcap])
 
 PKG_CHECK_MODULES([libxml2], libxml-2.0)
 PKG_CHECK_MODULES([protobuf], protobuf)
-PKG_CHECK_MODULES([libpcre], libpcre)
+PKG_CHECK_MODULES([libpcre2], libpcre2-8)
 PKG_CHECK_MODULES([libuuid], uuid)
+PKG_CHECK_MODULES([libzmq], libzmq)
+PKG_CHECK_MODULES([simactivityservice], simactivityservice)
+
+AC_ARG_VAR([simactivityservice_PROTODIR],[protobuf simactivityservice directory])
+
+if test "${simactivityservice_PROTODIR}" == ""; then
+   simactivityservice_PROTODIR=$(pkg-config simactivityservice --variable=protodir)
+fi
+
+AC_SUBST(simactivityservice_PROTODIR)
 
 AC_CHECK_HEADER(sys/timerfd.h,
  [],
  [AC_MSG_ERROR("Missing sys/timerfd.h header")])
-
 
 LDFLAGS="$LDFLAGS -lpthread -ldl"
 
@@ -139,7 +148,10 @@ CPPFLAGS="$CPPFLAGS -DVERBOSE_LOGGING"
 fi
 
 AC_SUBST(libemane_CFLAGS,
-["${libxml2_CFLAGS} ${protobuf_CFLAGS} ${libpcre_CFLAGS} ${libuuid_CFLAGS}"])
+["${libxml2_CFLAGS} ${protobuf_CFLAGS} ${libzmq_CFLAGS} ${libpcre2_CFLAGS} ${libuuid_CFLAGS} ${simactivityservice_CFLAGS}"])
+
+AC_SUBST(libemane_LIBS,
+["-lemane ${libxml2_LIBS} ${protobuf_LIBS} ${libzmq_LIBS} ${libpcre2_LIBS} ${libuuid_LIBS}"])
 
 LANG=C
 AC_SUBST(LANG)
@@ -210,6 +222,7 @@ AC_CONFIG_FILES([Makefile
  src/transports/common/Makefile
  src/transports/virtual/Makefile
  src/transports/raw/Makefile
+ src/transports/traffic/Makefile
  src/models/Makefile
  src/models/mac/Makefile
  src/models/mac/bypass/Makefile
@@ -235,6 +248,7 @@ AC_CONFIG_FILES([Makefile
  src/generators/eel/loaders/antennaprofile/Makefile
  src/generators/eel/loaders/commeffect/Makefile
  src/generators/eel/loaders/fadingselection/Makefile
+ src/generators/eel/loaders/tdmaschedule/Makefile
  test/Makefile
  test/harness/Makefile
  test/harness/gainscenario/Makefile
@@ -247,6 +261,9 @@ AC_CONFIG_FILES([Makefile
  test/harness/phyupstreamspeed/Makefile
  test/testcases/Makefile
  test/testcases/gainscenario001/Makefile
+ test/testcases/gainscenario002/Makefile
+ test/testcases/gainscenario003/Makefile
+ test/testcases/gainscenario004/Makefile
  test/testcases/filterscenario001/Makefile
  test/testcases/noisescenario001/Makefile
  test/testcases/noisescenario002/Makefile

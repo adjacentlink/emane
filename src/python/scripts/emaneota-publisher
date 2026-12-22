@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 #
 # Copyright (c) 2014,2017 - Adjacent Link LLC, Bridgewater, New Jersey
 # All rights reserved.
@@ -31,11 +31,10 @@
 # POSSIBILITY OF SUCH DAMAGE.
 #
 
-from __future__ import absolute_import, division, print_function
 from optparse import OptionParser
 from emane.ota import OTAMessage
 from emane.ota import OTAPublisher
-from pkg_resources import resource_filename
+from emane.utils.schemaresourcereader import read_schema_from_resource
 from lxml import etree
 import sys
 import re
@@ -119,7 +118,7 @@ if len(args) != 1:
 startTime = None
 
 if options.starttime:
-    m = re.match("(\d\d):(\d\d):(\d\d)",options.starttime)
+    m = re.match(r"(\d\d):(\d\d):(\d\d)",options.starttime)
 
     if m:
         now = time.localtime()
@@ -147,10 +146,7 @@ flows = []
 tree = etree.parse(args[0])
 root = tree.getroot()
 
-schemaDoc = etree.parse(resource_filename('emane.ota',
-                                          'schema/otapublisherscenario.xsd'))
-
-schema = etree.XMLSchema(etree=schemaDoc,attribute_defaults=True)
+schema = read_schema_from_resource('emane.ota', 'schema/otapublisherscenario.xsd')
 
 if not schema(root):
     message = ""

@@ -7,7 +7,18 @@ override_dh_makeshlibs:
 
 PYTHON3_DEPENDS = -Vpython3:Depends="python3:any (>= 3.0), python3, python3-pkg-resources, python3-protobuf, python3-lxml"
 
+CODENAME := $(shell . /etc/os-release && echo $$VERSION_CODENAME)
+
+ifeq ($(CODENAME), noble)
+    # Ubuntu 24.04 LTS
+    RUN_DEPS_VAR :=  libxml2, libpcre2-8-0, libuuid1, libzmq5
+else ifeq ($(CODENAME), resolute)
+    # Ubuntu 26.04 LTS
+    RUN_DEPS_VAR := libxml2-16, libpcre2-8-0, libuuid1, libzmq5
+endif
+
 override_dh_gencontrol:
+	echo "dist:Depends=$(RUN_DEPS_VAR)" >> debian/substvars
 	dh_gencontrol -- $(PYTHON3_DEPENDS)
 
 override_dh_auto_install:

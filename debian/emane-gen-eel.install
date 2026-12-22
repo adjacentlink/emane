@@ -1,6 +1,7 @@
 /usr/lib/*/libeelgenerator.so
 /usr/lib/*/libeelloaderlocation.so
 /usr/lib/*/libeelloaderpathloss.so
+/usr/lib/*/libeelloaderpathlossex.so
 /usr/lib/*/libeelloaderantennaprofile.so
 /usr/lib/*/libeelloadercommeffect.so
 /usr/lib/*/libeelloaderfadingselection.so
